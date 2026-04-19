@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyntra — Your Social Space</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ═══ LEFT SIDEBAR ═══ -->
+  <aside class="sidebar-left">
+
+    <div class="brand">Vyntra</div>
+
+    <nav class="nav">
+      <a href="index.html" class="nav-item active">
+        <i class="fas fa-house-chimney"></i> <span>Home</span>
+      </a>
+      <a href="search.html" class="nav-item">
+        <i class="fas fa-compass"></i> <span>Explore</span>
+      </a>
+      <a href="#" class="nav-item">
+        <i class="far fa-bell"></i> <span>Notifications</span>
+      </a>
+      <a href="profile.html" class="nav-item">
+        <i class="far fa-user"></i> <span>Profile</span>
+      </a>
+    </nav>
+
+    <button class="btn-post" onclick="document.getElementById('create-input').focus()">
+      <i class="fas fa-pen"></i> New Post
+    </button>
+
+    <div class="user-chip" onclick="window.location.href='profile.html'">
+      <img src="https://ui-avatars.com/api/?name=U&background=1a1a2e&color=8b5cf6"
+           id="nav-avatar" class="avatar avatar-sm">
+      <div class="info">
+        <div class="name" id="nav-username">Loading...</div>
+        <div class="status">● Active now</div>
+      </div>
+      <button onclick="event.stopPropagation(); Api.logout();"
+              style="background:none;border:none;color:var(--text-muted);font-size:0.8rem;cursor:pointer;"
+              title="Logout">
+        <i class="fas fa-arrow-right-from-bracket"></i>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ═══ CENTER FEED ═══ -->
+  <main class="feed">
+
+    <!-- Create Post -->
+    <div class="create-box">
+      <div class="create-row">
+        <img src="https://ui-avatars.com/api/?name=U&background=1a1a2e&color=8b5cf6"
+             id="create-avatar" class="avatar avatar-md">
+        <textarea id="create-input" class="create-textarea"
+                  placeholder="What's on your mind?
+Share a thought, idea or achievement..." rows="3"></textarea>
+      </div>
+
+      <div id="attach-label" style="font-size:0.8rem; color:var(--purple-light); padding-left:56px; display:none;">
+        <i class="fas fa-paperclip"></i> <span id="attach-name"></span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="create-actions">
+        <div class="action-icons">
+          <button class="icon-btn" onclick="document.getElementById('post-file').click()" title="Photo / Video">
+            <i class="fas fa-image"></i>
+          </button>
+          <input type="file" id="post-file" accept="image/*,video/*" style="display:none;">
+          <button class="icon-btn" title="Tag a topic"><i class="fas fa-hashtag"></i></button>
+          <button class="icon-btn" title="Create poll"><i class="fas fa-chart-bar"></i></button>
+          <button class="icon-btn" title="Achievement"><i class="fas fa-award"></i></button>
+        </div>
+        <button class="btn btn-primary btn-sm" id="post-btn" onclick="submitPost()">
+          <i class="fas fa-paper-plane"></i> Post
+        </button>
+      </div>
+    </div>
+
+    <!-- Feed -->
+    <div id="feed-container">
+      <!-- Skeleton cards shown while loading -->
+      <div class="post-card">
+        <div class="post-header" style="cursor:default;">
+          <div class="post-author">
+            <div class="skeleton" style="width:44px;height:44px;border-radius:50%;"></div>
+            <div>
+              <div class="skeleton" style="width:100px;height:14px;margin-bottom:6px;"></div>
+              <div class="skeleton" style="width:70px;height:11px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="skeleton" style="height:14px;width:90%;margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:14px;width:75%;margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:14px;width:50%;"></div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-header" style="cursor:default;">
+          <div class="post-author">
+            <div class="skeleton" style="width:44px;height:44px;border-radius:50%;"></div>
+            <div>
+              <div class="skeleton" style="width:120px;height:14px;margin-bottom:6px;"></div>
+              <div class="skeleton" style="width:80px;height:11px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="skeleton" style="height:14px;width:95%;margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:14px;width:60%;"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <aside class="sidebar-right">
+
+    <!-- Trending -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>Trending</span>
+        <i class="fas fa-fire" style="color:var(--purple-light);"></i>
+      </div>
+      <div id="trending-container">
+        <div class="skeleton" style="height:55px;margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:55px;margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:55px;"></div>
+      </div>
+    </div>
+
+    <!-- Suggestions -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>Suggested</span>
+        <i class="fas fa-user-plus" style="color:var(--blue-light);"></i>
+      </div>
+      <div id="suggested-container">
+        <div class="skeleton" style="height:44px;margin-bottom:8px;"></div>
+        <div class="skeleton" style="height:44px;"></div>
+      </div>
+    </div>
+
+    <p style="text-align:center; font-size:0.72rem; color:var(--text-muted);">
+      © 2026 Vyntra · Privacy · Terms
+    </p>
+
+  </aside>
+
+</div>
+
+<div id="toast-container"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if (checkAuth()) {
+    initHome();
+    renderDummyInsights();
+  }
+
+  function initHome() {
+    try {
+      const u = JSON.parse(localStorage.getItem('user'));
+      if (u?.username) {
+        const av = `https://ui-avatars.com/api/?name=${u.username}&background=1a1a2e&color=8b5cf6`;
+        document.getElementById('nav-avatar').src = av;
+        document.getElementById('create-avatar').src = av;
+        document.getElementById('nav-username').textContent = u.username;
+      }
+    } catch(e) { Api.logout(); }
+    loadFeed();
+  }
+
+  document.getElementById('post-file').addEventListener('change', function() {
+    const label = document.getElementById('attach-label');
+    const name  = document.getElementById('attach-name');
+    if (this.files[0]) {
+      name.textContent = this.files[0].name;
+      label.style.display = 'block';
+    } else {
+      label.style.display = 'none';
+    }
+  });
+
+  async function submitPost() {
+    const content = document.getElementById('create-input').value.trim();
+    const file    = document.getElementById('post-file').files[0];
+    const btn     = document.getElementById('post-btn');
+    if (!content && !file) { showToast('Write something first ✨'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Posting...';
+    try {
+      const post = await Api.createPost(content, file);
+      document.getElementById('create-input').value = '';
+      document.getElementById('post-file').value    = '';
+      document.getElementById('attach-label').style.display = 'none';
+      document.getElementById('feed-container').prepend(renderPostCard(post));
+      showToast('Post shared! 🎉');
+    } catch(e) { showToast('Failed to post. Try again.'); }
+    finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Post';
+    }
+  }
+
+  async function loadFeed() {
+    try {
+      const posts = await Api.getFeed();
+      const c = document.getElementById('feed-container');
+      c.innerHTML = '';
+      if (!posts.length) {
+        c.innerHTML = `<div class="post-card" style="text-align:center;padding:48px 24px;">
+          <i class="fas fa-newspaper" style="font-size:2rem;color:var(--purple-light);margin-bottom:16px;display:block;"></i>
+          <div style="font-weight:600;margin-bottom:8px;">No posts yet</div>
+          <div style="color:var(--text-muted);font-size:0.9rem;">Follow people or share your first post!</div>
+        </div>`;
+        return;
+      }
+      posts.forEach((p, i) => {
+        const card = renderPostCard(p);
+        card.style.animationDelay = `${i * 60}ms`;
+        c.appendChild(card);
+      });
+    } catch(e) {
+      document.getElementById('feed-container').innerHTML =
+        `<div class="post-card" style="text-align:center;padding:48px 24px;color:var(--text-muted);">
+          <i class="fas fa-wifi" style="font-size:2rem;margin-bottom:16px;display:block;color:#ef4444;"></i>
+          Backend offline. Start the Django server.
+        </div>`;
+    }
+  }
+</script>
+</body>
+</html>

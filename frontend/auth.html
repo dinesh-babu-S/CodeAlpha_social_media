@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyntra — Sign In</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(22,25,48,0.9);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.4), 0 0 0 1px var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-card">
+
+    <!-- Brand -->
+    <div style="text-align:center; margin-bottom:32px;">
+      <div class="brand" style="padding:0; font-size:2.2rem; display:inline-block; margin-bottom:8px;">Vyntra</div>
+      <p style="color:var(--text-muted); font-size:0.9rem;">Your creative social space</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-view">
+      <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:24px;">Welcome back 👋</h2>
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="login-u" type="text" placeholder="your_username">
+      </div>
+      <div class="form-group" style="margin-bottom:24px;">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="login-p" type="password" placeholder="••••••••">
+      </div>
+
+      <button class="btn btn-primary" id="login-btn" style="width:100%; justify-content:center; padding:14px;"
+              onclick="handleLogin()">
+        Sign In
+      </button>
+
+      <p style="text-align:center; margin-top:20px; color:var(--text-muted); font-size:0.9rem;">
+        Don't have an account?
+        <a href="#" onclick="toggleAuth(event)" style="color:var(--purple-light); font-weight:600; margin-left:4px;">
+          Sign Up
+        </a>
+      </p>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-view" style="display:none;">
+      <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:24px;">Create account ✨</h2>
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="reg-u" type="text" placeholder="choose_a_username">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="reg-e" type="email" placeholder="you@email.com">
+      </div>
+      <div class="form-group" style="margin-bottom:24px;">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="reg-p" type="password" placeholder="choose a strong password">
+      </div>
+
+      <button class="btn btn-primary" id="reg-btn" style="width:100%; justify-content:center; padding:14px;"
+              onclick="handleRegister()">
+        Create Account
+      </button>
+
+      <p style="text-align:center; margin-top:20px; color:var(--text-muted); font-size:0.9rem;">
+        Already have an account?
+        <a href="#" onclick="toggleAuth(event)" style="color:var(--purple-light); font-weight:600; margin-left:4px;">
+          Sign In
+        </a>
+      </p>
+    </div>
+
+  </div>
+
+<div id="toast-container"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  checkAuth();
+
+  function toggleAuth(e) {
+    e.preventDefault();
+    const l = document.getElementById('login-view');
+    const r = document.getElementById('register-view');
+    if (l.style.display === 'none') { l.style.display = ''; r.style.display = 'none'; }
+    else                             { l.style.display = 'none'; r.style.display = ''; }
+  }
+
+  async function handleLogin() {
+    const u = document.getElementById('login-u').value.trim();
+    const p = document.getElementById('login-p').value;
+    if (!u || !p) { showToast('Please fill all fields'); return; }
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true; btn.textContent = 'Signing in...';
+    try {
+      const res = await Api.login(u, p);
+      Api.setAuth(res.token, res.user);
+      window.location.href = 'index.html';
+    } catch(e) {
+      showToast('Invalid username or password');
+      btn.disabled = false; btn.textContent = 'Sign In';
+    }
+  }
+
+  async function handleRegister() {
+    const u = document.getElementById('reg-u').value.trim();
+    const e = document.getElementById('reg-e').value.trim();
+    const p = document.getElementById('reg-p').value;
+    if (!u || !p) { showToast('Username and password required'); return; }
+    const btn = document.getElementById('reg-btn');
+    btn.disabled = true; btn.textContent = 'Creating account...';
+    try {
+      const res = await Api.register(u, e, p);
+      Api.setAuth(res.token, res.user);
+      window.location.href = 'index.html';
+    } catch(err) {
+      showToast(err?.data?.error || 'Registration failed');
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+</script>
+</body>
+</html>

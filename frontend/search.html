@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyntra — Explore</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ═══ LEFT SIDEBAR ═══ -->
+  <aside class="sidebar-left">
+    <div class="brand">Vyntra</div>
+    <nav class="nav">
+      <a href="index.html" class="nav-item"><i class="fas fa-house-chimney"></i> <span>Home</span></a>
+      <a href="search.html" class="nav-item active"><i class="fas fa-compass"></i> <span>Explore</span></a>
+      <a href="#" class="nav-item"><i class="far fa-bell"></i> <span>Notifications</span></a>
+      <a href="profile.html" class="nav-item"><i class="far fa-user"></i> <span>Profile</span></a>
+    </nav>
+    <button class="btn-post" onclick="window.location.href='index.html'">
+      <i class="fas fa-pen"></i> New Post
+    </button>
+    <div style="flex-grow:1;"></div>
+    <div class="user-chip" onclick="window.location.href='profile.html'">
+      <img id="nav-avatar" src="https://ui-avatars.com/api/?name=U&background=1a1a2e&color=8b5cf6" class="avatar avatar-sm">
+      <div class="info">
+        <div class="name" id="nav-username">Loading…</div>
+        <div class="status">● Active now</div>
+      </div>
+      <button onclick="event.stopPropagation(); Api.logout();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;">
+        <i class="fas fa-arrow-right-from-bracket"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ═══ CENTER ═══ -->
+  <main class="feed">
+
+    <!-- Search Box -->
+    <div class="create-box">
+      <div style="position:relative;">
+        <i class="fas fa-magnifying-glass" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:1rem;"></i>
+        <input id="search-input" type="text"
+               style="width:100%; padding:14px 16px 14px 46px; background:transparent; border:none;
+                      outline:none; color:var(--text-primary); font-size:1rem; font-family:'Inter',sans-serif;"
+               placeholder="Search for people…" oninput="handleSearch()">
+      </div>
+    </div>
+
+    <!-- Search Results -->
+    <div id="search-results">
+      <!-- Populated by JS -->
+      <div class="post-card" style="text-align:center; padding:48px;">
+        <i class="fas fa-users" style="font-size:2rem; color:var(--purple-light); display:block; margin-bottom:12px;"></i>
+        <div style="font-weight:600; margin-bottom:8px;">Discover people</div>
+        <div style="color:var(--text-muted); font-size:0.9rem;">Start typing to find creators</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <aside class="sidebar-right">
+    <div class="panel">
+      <div class="panel-title"><span>Trending</span> <i class="fas fa-fire" style="color:var(--purple-light);"></i></div>
+      <div id="trending-container"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span>Suggested</span> <i class="fas fa-user-plus" style="color:var(--blue-light);"></i></div>
+      <div id="suggested-container"></div>
+    </div>
+  </aside>
+
+</div>
+<div id="toast-container"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if (checkAuth()) {
+    initSearch();
+    renderDummyInsights();
+  }
+
+  function initSearch() {
+    try {
+      const u = JSON.parse(localStorage.getItem('user'));
+      if (u?.username) {
+        document.getElementById('nav-avatar').src = `https://ui-avatars.com/api/?name=${u.username}&background=1a1a2e&color=8b5cf6`;
+        document.getElementById('nav-username').textContent = u.username;
+      }
+    } catch(e) {}
+  }
+
+  let searchTimer;
+  function handleSearch() {
+    clearTimeout(searchTimer);
+    const q = document.getElementById('search-input').value.trim();
+    const results = document.getElementById('search-results');
+
+    if (!q) {
+      results.innerHTML = `<div class="post-card" style="text-align:center;padding:48px;">
+        <i class="fas fa-users" style="font-size:2rem;color:var(--purple-light);display:block;margin-bottom:12px;"></i>
+        <div style="font-weight:600;margin-bottom:8px;">Discover people</div>
+        <div style="color:var(--text-muted);font-size:0.9rem;">Start typing to find creators</div>
+      </div>`;
+      return;
+    }
+
+    searchTimer = setTimeout(async () => {
+      results.innerHTML = `<div class="post-card" style="text-align:center;padding:32px;color:var(--text-muted);">
+        <i class="fas fa-spinner fa-spin" style="font-size:1.5rem;margin-bottom:8px;display:block;color:var(--purple-light);"></i>
+        Searching…
+      </div>`;
+
+      try {
+        const users = await Api.searchUsers(q);
+        results.innerHTML = '';
+
+        if (!users.length) {
+          results.innerHTML = `<div class="post-card" style="text-align:center;padding:48px;">
+            <div style="font-weight:600;">No users found for "${q}"</div>
+            <div style="color:var(--text-muted);margin-top:8px;font-size:0.9rem;">Try a different name</div>
+          </div>`;
+          return;
+        }
+
+        users.forEach((user, i) => {
+          const avSrc = user.avatar
+            ? (user.avatar.startsWith('http') ? user.avatar : `http://127.0.0.1:8000${user.avatar}`)
+            : `https://ui-avatars.com/api/?name=${user.username}&background=1a1a2e&color=8b5cf6`;
+
+          const card = document.createElement('div');
+          card.className = 'post-card';
+          card.style.animationDelay = `${i * 50}ms`;
+          card.style.cursor = 'pointer';
+          card.onclick = () => window.location.href = `profile.html?user=${user.username}`;
+          card.innerHTML = `
+            <div style="display:flex; align-items:center; gap:var(--sp-md);">
+              <img src="${avSrc}" class="avatar" style="width:52px;height:52px;border-radius:50%;">
+              <div style="flex:1;">
+                <div style="font-weight:700; font-size:1rem;">${user.username}</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">Vyntra Creator</div>
+              </div>
+              <span style="color:var(--purple-light); font-size:1.1rem;">
+                <i class="fas fa-arrow-right"></i>
+              </span>
+            </div>
+          `;
+          results.appendChild(card);
+        });
+      } catch(e) {
+        results.innerHTML = `<div class="post-card" style="text-align:center;padding:32px;color:#ef4444;">
+          Search failed. Check backend connection.
+        </div>`;
+      }
+    }, 350);
+  }
+</script>
+</body>
+</html>

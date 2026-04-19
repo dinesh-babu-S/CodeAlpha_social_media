@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyntra — Profile</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ═══ LEFT SIDEBAR ═══ -->
+  <aside class="sidebar-left">
+    <div class="brand">Vyntra</div>
+    <nav class="nav">
+      <a href="index.html" class="nav-item"><i class="fas fa-house-chimney"></i> <span>Home</span></a>
+      <a href="search.html" class="nav-item"><i class="fas fa-compass"></i> <span>Explore</span></a>
+      <a href="#" class="nav-item"><i class="far fa-bell"></i> <span>Notifications</span></a>
+      <a href="profile.html" class="nav-item active"><i class="far fa-user"></i> <span>Profile</span></a>
+    </nav>
+    <button class="btn-post" onclick="window.location.href='index.html'">
+      <i class="fas fa-pen"></i> New Post
+    </button>
+    <div style="flex-grow:1;"></div>
+    <div class="user-chip" onclick="window.location.href='profile.html'">
+      <img id="nav-avatar" src="https://ui-avatars.com/api/?name=U&background=1a1a2e&color=8b5cf6" class="avatar avatar-sm">
+      <div class="info">
+        <div class="name" id="nav-username">Loading…</div>
+        <div class="status">● Active now</div>
+      </div>
+      <button onclick="event.stopPropagation(); Api.logout();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;">
+        <i class="fas fa-arrow-right-from-bracket"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ═══ CENTER ═══ -->
+  <main class="feed">
+
+    <!-- Profile Card -->
+    <div class="post-card" style="padding: 0; overflow: hidden;">
+
+      <!-- Banner -->
+      <div style="height: 110px; position: relative; background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #3b82f6 100%);">
+        <div style="position:absolute; width:200px; height:200px; border-radius:50%; background:rgba(255,255,255,0.06); top:-80px; right:-20px;"></div>
+        <div style="position:absolute; width:100px; height:100px; border-radius:50%; background:rgba(255,255,255,0.05); top:20px; right:100px;"></div>
+      </div>
+
+      <!-- Profile Info — fully inside the card, NO overlap -->
+      <div style="padding: var(--sp-lg);">
+
+        <!-- Avatar + Action button on same row -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-md);">
+          <img id="profile-avatar"
+               src="https://ui-avatars.com/api/?name=U&background=1a1a2e&color=8b5cf6&size=128"
+               style="width: 72px; height: 72px; border-radius: 50%;
+                      border: 3px solid rgba(139,92,246,0.6);
+                      box-shadow: 0 0 16px rgba(139,92,246,0.4);">
+          <div id="profile-actions"></div>
+        </div>
+
+        <!-- Name & Bio -->
+        <div style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary);" id="profile-username">Loading…</div>
+        <div style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;" id="profile-bio"></div>
+
+        <!-- Stats -->
+        <div class="profile-stats">
+          <div>
+            <div class="stat-num" id="stat-posts">—</div>
+            <div class="stat-label">Posts</div>
+          </div>
+          <div>
+            <div class="stat-num" id="stat-followers">—</div>
+            <div class="stat-label">Followers</div>
+          </div>
+          <div>
+            <div class="stat-num" id="stat-following">—</div>
+            <div class="stat-label">Following</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- Edit Profile Form -->
+    <div id="edit-form" class="post-card" style="display:none;">
+      <h3 style="font-size:1rem; font-weight:700; margin-bottom:var(--sp-md);">Edit Profile</h3>
+      <div class="form-group">
+        <label class="form-label">Bio</label>
+        <textarea id="edit-bio" class="form-input" rows="3" style="resize:vertical;"
+                  placeholder="Tell people about yourself…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Profile Photo</label>
+        <input id="edit-avatar" type="file" accept="image/*" class="form-input" style="padding:10px;">
+      </div>
+      <div style="display:flex; gap:var(--sp-sm); margin-top:var(--sp-sm);">
+        <button class="btn btn-primary btn-sm" onclick="saveProfile()">Save Changes</button>
+        <button class="btn btn-ghost btn-sm" onclick="toggleEdit()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Posts Grid -->
+    <div id="posts-container">
+      <div class="post-card"><div class="skeleton" style="height:80px;"></div></div>
+    </div>
+  </main>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <aside class="sidebar-right">
+    <div class="panel">
+      <div class="panel-title"><span>Trending</span> <i class="fas fa-fire" style="color:var(--purple-light);"></i></div>
+      <div id="trending-container"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span>Suggested</span> <i class="fas fa-user-plus" style="color:var(--blue-light);"></i></div>
+      <div id="suggested-container"></div>
+    </div>
+  </aside>
+
+</div>
+<div id="toast-container"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let currentProfileUser = null;
+
+  if (checkAuth()) {
+    initProfile();
+    renderDummyInsights();
+  }
+
+  async function initProfile() {
+    const params = new URLSearchParams(window.location.search);
+    currentProfileUser = params.get('user');
+    try {
+      const u = JSON.parse(localStorage.getItem('user'));
+      if (u?.username) {
+        const av = `https://ui-avatars.com/api/?name=${u.username}&background=1a1a2e&color=8b5cf6`;
+        document.getElementById('nav-avatar').src = av;
+        document.getElementById('nav-username').textContent = u.username;
+        if (!currentProfileUser) currentProfileUser = u.username;
+      } else if (!currentProfileUser) { Api.logout(); return; }
+    } catch(e) { if (!currentProfileUser) { Api.logout(); return; } }
+
+    loadProfile();
+    loadPosts();
+  }
+
+  async function loadProfile() {
+    try {
+      const p = await Api.getProfile(currentProfileUser);
+      document.getElementById('profile-username').textContent = p.username;
+      document.getElementById('profile-bio').textContent = p.bio || 'No bio yet.';
+      document.getElementById('stat-posts').textContent = p.posts_count;
+      document.getElementById('stat-followers').textContent = p.followers_count;
+      document.getElementById('stat-following').textContent = p.following_count;
+
+      let av = `https://ui-avatars.com/api/?name=${p.username}&background=1a1a2e&color=8b5cf6`;
+      if (p.avatar) av = p.avatar.startsWith('http') ? p.avatar : `http://127.0.0.1:8000${p.avatar}`;
+      document.getElementById('profile-avatar').src = av;
+
+      const actDiv = document.getElementById('profile-actions');
+      let myUser = null;
+      try { myUser = JSON.parse(localStorage.getItem('user'))?.username; } catch(e){}
+
+      if (p.username === myUser) {
+        actDiv.innerHTML = `<button class="btn btn-ghost btn-sm" onclick="toggleEdit()"><i class="fas fa-pencil"></i> Edit</button>`;
+      } else {
+        const isFollowing = p.is_following;
+        actDiv.innerHTML = `<button id="follow-btn" class="btn ${isFollowing ? 'btn-ghost' : 'btn-primary'} btn-sm"
+          onclick="handleFollow('${p.username}')">
+          ${isFollowing ? 'Following' : '<i class="fas fa-user-plus"></i> Follow'}
+        </button>`;
+      }
+    } catch(e) { showToast('Failed to load profile'); }
+  }
+
+  async function loadPosts() {
+    try {
+      const posts = await Api.getUserPosts(currentProfileUser);
+      const c = document.getElementById('posts-container');
+      c.innerHTML = '';
+      if (!posts.length) {
+        c.innerHTML = `<div class="post-card" style="text-align:center;padding:48px;">
+          <i class="fas fa-images" style="font-size:2rem;color:var(--purple-light);display:block;margin-bottom:12px;"></i>
+          <div style="font-weight:600;">No posts yet</div>
+        </div>`;
+        return;
+      }
+      posts.forEach((p, i) => {
+        const card = renderPostCard(p);
+        card.style.animationDelay = `${i * 60}ms`;
+        c.appendChild(card);
+      });
+    } catch(e) { document.getElementById('posts-container').innerHTML = `<div class="post-card" style="text-align:center;color:var(--text-muted);padding:32px;">Failed to load posts.</div>`; }
+  }
+
+  async function handleFollow(username) {
+    try {
+      const res = await Api.toggleFollow(username);
+      const btn = document.getElementById('follow-btn');
+      const stat = document.getElementById('stat-followers');
+      const n = parseInt(stat.textContent);
+      if (res.status === 'followed') {
+        btn.className = 'btn btn-ghost btn-sm';
+        btn.textContent = 'Following';
+        stat.textContent = n + 1;
+      } else {
+        btn.className = 'btn btn-primary btn-sm';
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Follow';
+        stat.textContent = Math.max(0, n - 1);
+      }
+    } catch(e) { showToast('Action failed'); }
+  }
+
+  function toggleEdit() {
+    const f = document.getElementById('edit-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    if (f.style.display === 'block') {
+      document.getElementById('edit-bio').value = document.getElementById('profile-bio').textContent === 'No bio yet.' ? '' : document.getElementById('profile-bio').textContent;
+    }
+  }
+
+  async function saveProfile() {
+    const bio  = document.getElementById('edit-bio').value;
+    const file = document.getElementById('edit-avatar').files[0];
+    try {
+      await Api.updateProfile(currentProfileUser, bio, file);
+      showToast('Profile updated! ✨');
+      toggleEdit();
+      loadProfile();
+    } catch(e) { showToast('Update failed'); }
+  }
+</script>
+</body>
+</html>
